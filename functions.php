@@ -844,7 +844,7 @@ function ea_customize_options( $wp_customize ) {
     $wp_customize->add_control( 'ea_free_trial_notification_emails', array(
         'type'        => 'textarea',
         'label'       => __( 'Free Trial — notification emails', 'ea-react-theme' ),
-        'description' => __( 'Comma- or line-separated emails that should receive Free Trial notifications. Leave blank to use the WordPress admin email.', 'ea-react-theme' ),
+        'description' => __( 'Comma- or line-separated emails that should receive Free Trial notifications. info@elevationathletics.ca always receives them; add any extra recipients here.', 'ea-react-theme' ),
         'section'     => 'ea_options',
     ) );
 
@@ -1021,6 +1021,7 @@ function ea_register_free_trial_route() {
             'email'   => array( 'required' => true,  'type' => 'string' ),
             'skillLevel' => array( 'required' => false, 'type' => 'string' ),
             'session' => array( 'required' => false, 'type' => 'string' ),
+            'city'    => array( 'required' => false, 'type' => 'string' ),
             // Honeypot: real users leave this empty; bots tend to fill every field.
             'website' => array( 'required' => false, 'type' => 'string' ),
         ),
@@ -1039,6 +1040,11 @@ function ea_handle_free_trial( WP_REST_Request $request ) {
     $skill_level = isset( $request['skillLevel'] ) ? sanitize_text_field( wp_unslash( $request['skillLevel'] ) ) : '';
     $phone   = isset( $request['phone'] ) ? sanitize_text_field( wp_unslash( $request['phone'] ) ) : '';
     $session = sanitize_text_field( wp_unslash( $request['session'] ) );
+    // Town of the picked session (the form asks for Location first); older cached pages send none.
+    $city    = isset( $request['city'] ) ? sanitize_text_field( wp_unslash( $request['city'] ) ) : '';
+    if ( '' === $city ) {
+        $city = ea_free_trial_city_value();
+    }
 
     if ( '' === $name || '' === $email || ! is_email( $email ) || '' === $phone || '' === $skill_level || '' === $session ) {
         return new WP_Error(
@@ -1098,9 +1104,8 @@ function ea_handle_free_trial( WP_REST_Request $request ) {
     update_post_meta( $entry_id, '_ea_session_id', $session_id );
     update_post_meta( $entry_id, '_ea_venue', $venue );
     update_post_meta( $entry_id, '_ea_session', $session );
-    // The form has no city field; its sessions run in the site's home city
-    // (same value the Free Trials list and CSV show), so record it for the EA app.
-    update_post_meta( $entry_id, '_ea_city', ea_free_trial_city_value() );
+    // Town of the booked session (Aurora / Newmarket), for the Free Trials list, CSV and the EA app.
+    update_post_meta( $entry_id, '_ea_city', $city );
 
     // Send the booking to the EA Operations app (Free trials tab + contact).
     // Best-effort: failures are queued and retried; see inc/ea-app-sync.php.
@@ -1125,6 +1130,7 @@ function ea_handle_free_trial( WP_REST_Request $request ) {
              . "Athlete's Name: {$name}\n"
              . "Email: {$email}\n"
              . "Phone: {$phone}\n"
+             . "City: {$city}\n"
              . "Skill Level: {$skill_level}\n"
              . "Session: " . ( '' !== $session ? $session : '(not specified)' ) . "\n";
     $headers = array(
@@ -1146,7 +1152,7 @@ function ea_handle_free_trial( WP_REST_Request $request ) {
         . "Elevation Athletics";
     $confirmation_headers = array(
         'Content-Type: text/plain; charset=UTF-8',
-        'Reply-To: ' . get_option( 'admin_email' ),
+        'Reply-To: ' . ea_free_trial_reply_to_email(),
     );
     ea_mail_after_response( $email, $confirmation_subject, $confirmation_body, $confirmation_headers );
 
@@ -1154,17 +1160,26 @@ function ea_handle_free_trial( WP_REST_Request $request ) {
     return new WP_REST_Response( array( 'ok' => true, 'id' => (int) $entry_id, 'track' => $track ), 200 );
 }
 
+// Badminton trial bookings go to info@ (Kurt, Dec 2026) — never the WordPress admin
+// email, which is a personal inbox. The Customizer list can still add recipients.
 function ea_free_trial_notification_emails() {
     $raw = (string) get_theme_mod( 'ea_free_trial_notification_emails', '' );
     $emails = preg_split( '/[\s,;]+/', $raw );
     $emails = array_filter( array_map( 'sanitize_email', (array) $emails ), 'is_email' );
+    array_unshift( $emails, 'info@elevationathletics.ca' );
 
-    if ( empty( $emails ) ) {
-        $admin_email = sanitize_email( get_option( 'admin_email' ) );
-        return is_email( $admin_email ) ? $admin_email : '';
-    }
+    return array_values( array_unique( array_map( 'strtolower', $emails ) ) );
+}
 
-    return array_values( array_unique( $emails ) );
+// Families who reply to their confirmation reach info@, not the WordPress admin email.
+function ea_free_trial_reply_to_email() {
+    return 'info@elevationathletics.ca';
+}
+
+// Town saved on the booking; older entries (before 1.0.37) fall back to the site's home city.
+function ea_free_trial_entry_city( $post_id ) {
+    $city = sanitize_text_field( (string) get_post_meta( $post_id, '_ea_city', true ) );
+    return '' !== $city ? $city : ea_free_trial_city_value();
 }
 
 // ─── Venue coordinate resolver (map pins for venues not in the baked table) ───
@@ -1452,7 +1467,7 @@ function ea_free_trial_column_content( $column, $post_id ) {
         $email = get_post_meta( $post_id, '_ea_email', true );
         echo $email ? '<a href="mailto:' . esc_attr( $email ) . '">' . esc_html( $email ) . '</a>' : '—';
     } elseif ( 'ea_city' === $column ) {
-        echo esc_html( ea_free_trial_city_value() );
+        echo esc_html( ea_free_trial_entry_city( $post_id ) );
     } elseif ( 'ea_sport' === $column ) {
         echo esc_html( ea_default_sport_value() );
     } elseif ( 'ea_skill_level' === $column ) {
@@ -1536,7 +1551,7 @@ function ea_export_free_trials_csv() {
             $entry->ID,
             get_the_title( $entry ),
             get_post_meta( $entry->ID, '_ea_email', true ),
-            ea_free_trial_city_value(),
+            ea_free_trial_entry_city( $entry->ID ),
             ea_default_sport_value(),
             get_post_meta( $entry->ID, '_ea_skill_level', true ),
             get_post_meta( $entry->ID, '_ea_session', true ),

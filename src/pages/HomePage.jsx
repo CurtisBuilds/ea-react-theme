@@ -459,11 +459,22 @@ function trialSessionId(p, date) {
   return `${id}@${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
 
+// Town of a program: the feed's City, or the title prefix ("Aurora - …") when City
+// names two towns ("Newmarket and Aurora").
+function trialTown(p) {
+  const city = String((p && p.City) || '').trim();
+  const prefix = String((p && p.Title) || '').split(' - ')[0].trim();
+  return /\sand\s|&|\//i.test(city) && prefix ? prefix : city;
+}
+
 function trialSessionLabel(p, date) {
   const dateLabel = date
     ? `${weekdayLabel(date)}, ${formatProgramDate(`${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`)}`
     : [p.Day, formatDateRange(p)].filter(Boolean).join(' · ');
-  return [dateLabel, p.Time, p.LocationName || p.City]
+  const town = trialTown(p);
+  // Town first: narrow dropdowns cut the end of the label, and the town is what parents need.
+  const place = p.LocationName ? (town && !p.LocationName.includes(town) ? `${town} – ${p.LocationName}` : p.LocationName) : town;
+  return [dateLabel, p.Time, place]
     .filter(Boolean)
     .join(' · ');
 }
@@ -508,7 +519,7 @@ export function buildTrialSessionChoices(rows, sports) {
         const key = `${skillLevel}|${date.getTime()}|${program.Time}|${program.LocationName || program.City}`;
         if (seen.has(key)) return;
         seen.add(key);
-        choices.push({ skillLevel, label, date: date.getTime(), sessionId: trialSessionId(program, date), venue: program.LocationName || program.City || '' });
+        choices.push({ skillLevel, label, date: date.getTime(), sessionId: trialSessionId(program, date), venue: program.LocationName || program.City || '', town: trialTown(program) });
       });
     });
 
@@ -519,19 +530,31 @@ export function buildTrialSessionChoices(rows, sports) {
 // Customizer toggle "Show photo carousel" is unchecked (options.useCarousel = false).
 export function FreeTrialSection({ DS, isMobile, t, variant = '', title = '', subline = '', onSessionPick }) {
   const { Button, SectionHeading } = DS;
-  const [form, setForm] = useState({ name: '', email: '', phone: '', skillLevel: '', session: '', website: '' });
+  const [form, setForm] = useState({ name: '', email: '', phone: '', town: '', skillLevel: '', session: '', website: '' });
   const [submitted, setSubmitted] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const update = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
   const rows = useProgramsFeed();
   useTrialClock(); // drops a session from the list once it starts (Toronto time)
-  const trialChoices = buildTrialSessionChoices(rows || [], ['bad']);
+  const allTrialChoices = buildTrialSessionChoices(rows || [], ['bad']);
+  // Location first (Aurora / Newmarket / …): levels and sessions only show for the picked
+  // town, so a parent never sees another town's sessions. With a single town the step is skipped.
+  const towns = Array.from(new Set(allTrialChoices.map((choice) => choice.town).filter(Boolean))).sort((a, b) => a.localeCompare(b));
+  const needsTown = towns.length > 1;
+  const activeTown = needsTown ? form.town : (towns[0] || '');
+  const trialChoices = needsTown
+    ? (activeTown ? allTrialChoices.filter((choice) => choice.town === activeTown) : [])
+    : allTrialChoices;
+  const townKey = towns.join('|');
+  useEffect(() => {
+    if (form.town && !towns.includes(form.town)) setForm((f) => ({ ...f, town: '', skillLevel: '', session: '' }));
+  }, [townKey, form.town]);
   const skillLevels = Array.from(new Set(trialChoices.map((choice) => choice.skillLevel)))
     .sort((a, b) => skillLevelSortValue(a) - skillLevelSortValue(b) || a.localeCompare(b));
   const skillLevelKey = skillLevels.join('|');
   const hasTrialChoices = trialChoices.length > 0;
-  const isTrialFeedLoading = rows === null && !hasTrialChoices;
+  const isTrialFeedLoading = rows === null && !allTrialChoices.length;
 
   useEffect(() => {
     if (form.skillLevel && skillLevels.length && !skillLevels.includes(form.skillLevel)) {
@@ -544,8 +567,10 @@ export function FreeTrialSection({ DS, isMobile, t, variant = '', title = '', su
     setError('');
 
     // Client-side validation before hitting the server.
-    if (!form.name.trim() || !form.email.trim() || !form.phone.trim() || !form.skillLevel.trim() || !form.session.trim()) {
-      setError('Please enter the athlete’s name, email, phone number, skill level, and session.');
+    if (!form.name.trim() || !form.email.trim() || !form.phone.trim() || (needsTown && !form.town) || !form.skillLevel.trim() || !form.session.trim()) {
+      setError(needsTown
+        ? 'Please enter the athlete’s name, email, phone number, location, skill level, and session.'
+        : 'Please enter the athlete’s name, email, phone number, skill level, and session.');
       return;
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) {
@@ -559,7 +584,7 @@ export function FreeTrialSection({ DS, isMobile, t, variant = '', title = '', su
       const res = await fetch(`${t.apiUrl}ea/v1/free-trial`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': t.nonce },
-        body: JSON.stringify({ ...form, sessionId: picked.sessionId || '', venue: picked.venue || '', ...(variant === 'landing' ? { source: 'free-trial-page' } : {}) }),
+        body: JSON.stringify({ ...form, city: picked.town || activeTown || '', sessionId: picked.sessionId || '', venue: picked.venue || '', ...(variant === 'landing' ? { source: 'free-trial-page' } : {}) }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -569,7 +594,7 @@ export function FreeTrialSection({ DS, isMobile, t, variant = '', title = '', su
       }
       setSubmitted(true);
       if (window.eaTrackTrial) window.eaTrackTrial(data.track);
-      setForm({ name: '', email: '', phone: '', skillLevel: '', session: '', website: '' });
+      setForm({ name: '', email: '', phone: '', town: '', skillLevel: '', session: '', website: '' });
     } catch (err) {
       setError(err.message || 'Something went wrong. Please try again.');
     } finally {
@@ -642,6 +667,18 @@ export function FreeTrialSection({ DS, isMobile, t, variant = '', title = '', su
         <label style={labelStyle} htmlFor="ft-phone">Phone Number</label>
         <input id="ft-phone" type="tel" autoComplete="tel" style={inputStyle} placeholder="Phone Number" value={form.phone} onChange={update('phone')} />
       </div>
+      {needsTown && (
+        <div style={{ marginTop: fieldGap }}>
+          <label style={labelStyle} htmlFor="ft-town">Location</label>
+          <SessionSelect
+            id="ft-town"
+            value={form.town}
+            options={towns}
+            placeholder={isTrialFeedLoading ? 'Loading locations...' : 'Select Location'}
+            onChange={(val) => setForm((f) => ({ ...f, town: val, skillLevel: '', session: '' }))}
+          />
+        </div>
+      )}
       <div style={{ marginTop: fieldGap }}>
         <label style={labelStyle} htmlFor="ft-skill-level">{t.texts.freeTrialSkillLabel || 'Skill Level'}</label>
         <SessionSelect
@@ -658,7 +695,7 @@ export function FreeTrialSection({ DS, isMobile, t, variant = '', title = '', su
           id="ft-session"
           value={form.session}
           options={sessions}
-          placeholder={hasTrialChoices && !form.skillLevel ? 'Select a skill level first' : 'Select Session'}
+          placeholder="Select Session"
           onChange={(val) => setForm((f) => ({ ...f, session: val }))}
         />
       </div>
