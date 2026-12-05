@@ -66,7 +66,6 @@ export function getThemeData() {
     carouselLinks: d.carouselLinks || {},     // { carousel1, carousel2, carousel3 } optional slide links
     directoryLinks: d.directoryLinks || {},   // standalone EA directory card/social links
     partnerships: d.partnerships || {},       // standalone EA Partnerships Page fields
-    volleyball: d.volleyball || {},           // standalone Volleyball page fields
     repDevelopment: d.repDevelopment || {},   // standalone Rep Development Teams page fields
     texts:   d.texts   || {},                // { heroDesc, programsDesc, ... } editable copy from the Customizer
     options: d.options || {},                // { useCarousel, ... } layout toggles from the Customizer

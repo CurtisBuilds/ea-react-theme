@@ -159,11 +159,30 @@ function ea_app_signup_is_done( $row ) {
     return is_array( $row ) && in_array( $row['status'] ?? '', array( 'synced', 'failed' ), true );
 }
 
-// Every location an entry is subscribed to; a signup with no location = ''.
+// Sync key for one newsletter signup: "Town|sport" when the form named a sport
+// (city pages list several sports), else just the town ('' = general signup).
+function ea_app_signup_key( $location, $sport_code = '' ) {
+    $location = (string) $location;
+    return '' !== (string) $sport_code ? $location . '|' . $sport_code : $location;
+}
+
+// array( town, sport code ) from a sync key ('Innisfil|vball' → Innisfil, vball).
+function ea_app_signup_parse_key( $key ) {
+    $parts = explode( '|', (string) $key, 2 );
+    return array( $parts[0], $parts[1] ?? '' );
+}
+
+// Every sync key of an entry: its "Town|sport" keys, plus any town it subscribed to
+// with no sport (older signups, general signups). A town with a sport key is not
+// listed again on its own, so retries never resend it under the site's default sport.
 function ea_app_signup_entry_locations( $entry_id ) {
     $locations = get_post_meta( $entry_id, '_ea_locations', true );
     $locations = is_array( $locations ) ? array_values( array_filter( array_map( 'strval', $locations ), 'strlen' ) ) : array();
-    return $locations ? $locations : array( '' );
+    $keyed     = get_post_meta( $entry_id, '_ea_location_sports', true );
+    $keyed     = is_array( $keyed ) ? array_values( array_filter( array_map( 'strval', $keyed ), 'strlen' ) ) : array();
+    $with_sport = array_map( function ( $k ) { return ea_app_signup_parse_key( $k )[0]; }, $keyed );
+    $keys = array_merge( $keyed, array_values( array_diff( $locations, $with_sport ) ) );
+    return $keys ? $keys : array( '' );
 }
 
 // ─── Transport: one signed POST to the EA app ────────────────────────────────
@@ -256,11 +275,16 @@ function ea_app_send_row( $entry_id, $key, $previous, $row, $build ) {
  */
 function ea_app_signup_send( $entry_id, $location, $extra = array() ) {
     $entry_id = (int) $entry_id;
-    $location = (string) $location;
+    $key      = (string) $location;
+    // A "Town|sport" key carries the sport; the town alone is what the app stores.
+    list( $location, $key_sport ) = ea_app_signup_parse_key( $key );
+    if ( '' !== $key_sport && empty( $extra['sport'] ) ) {
+        $extra['sport'] = $key_sport;
+    }
     if ( function_exists( 'ea_attr_capture_for_post' ) ) {
         ea_attr_capture_for_post( $entry_id, $extra );
     }
-    $previous = ea_app_signup_state( $entry_id )[ $location ] ?? array();
+    $previous = ea_app_signup_state( $entry_id )[ $key ] ?? array();
     if ( ea_app_signup_is_done( $previous ) ) {
         return $previous;
     }
@@ -277,7 +301,7 @@ function ea_app_signup_send( $entry_id, $location, $extra = array() ) {
                         : ( ! empty( $previous['submitted_at'] ) ? (string) $previous['submitted_at'] : ea_app_signup_iso( time() ) ),
     );
 
-    return ea_app_send_row( $entry_id, $location, $previous, $row, function ( $row ) use ( $entry_id, $email, $location, $extra ) {
+    return ea_app_send_row( $entry_id, $key, $previous, $row, function ( $row ) use ( $entry_id, $email, $location, $extra ) {
         return array(
             'type'            => 'newsletter',
             'site'            => ea_app_signup_site(),
@@ -699,7 +723,9 @@ add_action( 'manage_ea_newsletter_posts_custom_column', function ( $column, $pos
         $row    = $state[ $location ] ?? null;
         $status = $row ? $row['status'] : 'not sent';
         $label  = 'synced' === $status ? 'sent' : ( 'failed' === $status ? 'rejected: ' . $row['error'] : str_replace( '_', ' ', $status ) );
-        $parts[] = ( '' !== $location ? esc_html( $location ) . ': ' : '' ) . esc_html( $label );
+        list( $town, $code ) = ea_app_signup_parse_key( $location );
+        $name    = $town . ( '' !== $code ? ' · ' . ( ea_app_sport_label( $code ) ?: $code ) : '' );
+        $parts[] = ( '' !== $name ? esc_html( $name ) . ': ' : '' ) . esc_html( $label );
     }
     echo implode( '<br>', $parts );
 }, 20, 2 );

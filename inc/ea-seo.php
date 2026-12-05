@@ -52,7 +52,6 @@ function ea_seo_content_free_templates() {
         'template-league-hub.php',
         'template-basketball-guide.php',
         'template-camps.php',
-        'template-volleyball.php',
         'template-sport-programs.php',
         'template-directory-home.php',
         'template-community-partnerships.php',

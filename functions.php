@@ -149,8 +149,6 @@ function ea_react_enqueue_assets() {
             'directoryLinks' => ea_react_directory_links(),
             // Community Partnerships page fields (Appearance -> Customize -> EA Partnerships Page).
             'partnerships' => ea_react_partnerships(),
-            // Volleyball landing page fields (Appearance -> Customize -> EA Volleyball Page).
-            'volleyball' => ea_react_volleyball(),
             // Rep Development Teams page fields (Appearance -> Customize -> EA Rep Development Teams).
             'repDevelopment' => ea_react_rep_development(),
             // Test page template fields (Appearance -> Customize -> EA Test Page).
@@ -482,171 +480,7 @@ function ea_customize_partnerships( $wp_customize ) {
 }
 add_action( 'customize_register', 'ea_customize_partnerships' );
 
-// ─── Volleyball page (Appearance → Customize → EA Volleyball Page) ───────────
-function ea_volleyball_field_defaults() {
-    return array(
-        'ea_volleyball_logo_image' => array(
-            'key' => 'logoImage', 'label' => 'Header/footer — Logo image', 'type' => 'image',
-            'default' => '',
-        ),
-        'ea_volleyball_logo_href' => array(
-            'key' => 'logoHref', 'label' => 'Header/footer — Logo link', 'type' => 'url',
-            'default' => 'https://elevationathletics.ca/',
-        ),
-        'ea_volleyball_nav_rows' => array(
-            'key' => 'navRows', 'label' => 'Header — Navigation links', 'type' => 'textarea',
-            'description' => 'One link per line: Label | URL. Use #volleyball-programs for the programs section.',
-            'default' => "Programs|#volleyball-programs\nAll Sports|https://elevationathletics.ca/",
-        ),
-        'ea_volleyball_nav_button_label' => array(
-            'key' => 'navButtonLabel', 'label' => 'Header — Button text', 'type' => 'text',
-            'default' => 'View Programs',
-        ),
-        'ea_volleyball_nav_button_url' => array(
-            'key' => 'navButtonUrl', 'label' => 'Header — Button URL', 'type' => 'url',
-            'default' => '#volleyball-programs',
-        ),
-        'ea_volleyball_nav_contact_label' => array(
-            'key' => 'navContactLabel', 'label' => 'Header — Contact link text', 'type' => 'text',
-            'default' => 'Contact',
-        ),
-        'ea_volleyball_hero_image' => array(
-            'key' => 'heroImage', 'label' => 'Hero — Optional image', 'type' => 'image',
-            'default' => '',
-        ),
-        'ea_volleyball_hero_heading' => array(
-            'key' => 'heroHeading', 'label' => 'Hero — Heading', 'type' => 'text',
-            'default' => 'Play Volleyball in Canada',
-        ),
-        'ea_volleyball_hero_subheading' => array(
-            'key' => 'heroSubheading', 'label' => 'Hero — Subheading', 'type' => 'textarea',
-            'default' => 'Find youth volleyball programs run by Elevation Athletics and our community partners. Browse upcoming sessions by city and register for the program that fits your schedule.',
-        ),
-        'ea_volleyball_primary_button_label' => array(
-            'key' => 'primaryButtonLabel', 'label' => 'Hero — Primary button text', 'type' => 'text',
-            'default' => 'View All Programs',
-        ),
-        'ea_volleyball_primary_button_url' => array(
-            'key' => 'primaryButtonUrl', 'label' => 'Hero — Primary button URL', 'type' => 'url',
-            'default' => '#volleyball-programs',
-        ),
-        'ea_volleyball_secondary_button_label' => array(
-            'key' => 'secondaryButtonLabel', 'label' => 'Hero — Secondary button text', 'type' => 'text',
-            'default' => 'Community Partnerships',
-        ),
-        'ea_volleyball_secondary_button_url' => array(
-            'key' => 'secondaryButtonUrl', 'label' => 'Hero — Secondary button URL', 'type' => 'url',
-            'default' => 'https://elevationathletics.ca/partnerships/',
-        ),
-        'ea_volleyball_programs_heading' => array(
-            'key' => 'programsHeading', 'label' => 'Programs — Heading', 'type' => 'text',
-            'default' => 'Our Active Volleyball Programs',
-        ),
-        'ea_volleyball_programs_intro' => array(
-            'key' => 'programsIntro', 'label' => 'Programs — Intro text', 'type' => 'textarea',
-            'default' => 'Check out the volleyball programs coming up soon and register for the session that fits your schedule.',
-        ),
-        'ea_volleyball_empty_heading' => array(
-            'key' => 'emptyHeading', 'label' => 'Programs — Empty state heading', 'type' => 'text',
-            'default' => 'No active volleyball programs are listed right now.',
-        ),
-        'ea_volleyball_empty_text' => array(
-            'key' => 'emptyText', 'label' => 'Programs — Empty state text', 'type' => 'textarea',
-            'default' => 'Please check back soon for new volleyball programming.',
-        ),
-        'ea_volleyball_footer_quick_heading' => array(
-            'key' => 'footerQuickHeading', 'label' => 'Footer — Quick links heading', 'type' => 'text',
-            'default' => 'Quick Links',
-        ),
-        'ea_volleyball_footer_quick_rows' => array(
-            'key' => 'footerQuickRows', 'label' => 'Footer — Quick links', 'type' => 'textarea',
-            'description' => 'One link per line: Label | URL.',
-            'default' => "Volleyball Programs|#volleyball-programs\nCommunity Partnerships|https://elevationathletics.ca/partnerships/",
-        ),
-        'ea_volleyball_footer_sports_heading' => array(
-            'key' => 'footerSportsHeading', 'label' => 'Footer — More sports heading', 'type' => 'text',
-            'default' => 'More Sports',
-        ),
-        'ea_volleyball_footer_sports_rows' => array(
-            'key' => 'footerSportsRows', 'label' => 'Footer — More sports links', 'type' => 'textarea',
-            'description' => 'One link per line: Label | URL.',
-            'default' => "Basketball|https://elevationathletics.ca/home/\nBadminton|https://eabadminton.com/\nPickleball|https://eapickleball.com/",
-        ),
-        'ea_volleyball_footer_social_heading' => array(
-            'key' => 'footerSocialHeading', 'label' => 'Footer — Social links heading', 'type' => 'text',
-            'default' => 'Follow us on our socials!',
-        ),
-        'ea_volleyball_footer_social_rows' => array(
-            'key' => 'footerSocialRows', 'label' => 'Footer — Social links', 'type' => 'textarea',
-            'description' => 'Optional. One link per line: Instagram | URL or Facebook | URL. Leave blank to hide social links on this page.',
-            'default' => '',
-        ),
-        'ea_volleyball_footer_contact_rows' => array(
-            'key' => 'footerContactRows', 'label' => 'Footer — Contact links', 'type' => 'textarea',
-            'description' => 'One link per line: Label | URL.',
-            'default' => 'info@elevationathletics.ca|mailto:info@elevationathletics.ca',
-        ),
-    );
-}
-
-function ea_sanitize_volleyball_url( $value ) {
-    $value = trim( (string) $value );
-    if ( '' === $value ) {
-        return '';
-    }
-    if ( preg_match( '/^#[A-Za-z][A-Za-z0-9_-]*$/', $value ) ) {
-        return $value;
-    }
-    return esc_url_raw( $value, array( 'http', 'https', 'mailto', 'tel' ) );
-}
-
-function ea_react_volleyball() {
-    $values = array();
-    foreach ( ea_volleyball_field_defaults() as $setting => $meta ) {
-        $value = get_theme_mod( $setting, $meta['default'] );
-        if ( 'url' === $meta['type'] || 'image' === $meta['type'] ) {
-            $value = ea_sanitize_volleyball_url( $value );
-        }
-        $values[ $meta['key'] ] = $value;
-    }
-    return $values;
-}
-
-function ea_customize_volleyball( $wp_customize ) {
-    $wp_customize->add_section( 'ea_volleyball_page', array(
-        'title'       => __( 'EA Volleyball Page', 'ea-react-theme' ),
-        'description' => __( 'Edit the standalone volleyball landing/programs page.', 'ea-react-theme' ),
-        'priority'    => 36,
-    ) );
-
-    foreach ( ea_volleyball_field_defaults() as $setting => $meta ) {
-        $sanitize = 'url' === $meta['type'] || 'image' === $meta['type']
-            ? 'ea_sanitize_volleyball_url'
-            : ( 'textarea' === $meta['type'] ? 'sanitize_textarea_field' : 'sanitize_text_field' );
-
-        $wp_customize->add_setting( $setting, array(
-            'default'           => $meta['default'],
-            'sanitize_callback' => $sanitize,
-            'transport'         => 'refresh',
-        ) );
-
-        $control_args = array(
-            'label'       => $meta['label'],
-            'description' => isset( $meta['description'] ) ? $meta['description'] : '',
-            'section'     => 'ea_volleyball_page',
-            'settings'    => $setting,
-        );
-
-        if ( 'image' === $meta['type'] ) {
-            $wp_customize->add_control( new WP_Customize_Image_Control( $wp_customize, $setting, $control_args ) );
-        } else {
-            $wp_customize->add_control( $setting, array_merge( $control_args, array(
-                'type' => $meta['type'],
-            ) ) );
-        }
-    }
-}
-add_action( 'customize_register', 'ea_customize_volleyball' );
+// Volleyball pages use the shared sport + town template since 1.0.74 (template-sport-programs.php).
 
 function ea_rep_development_field_defaults() {
     return array(
@@ -3161,10 +2995,22 @@ function ea_handle_newsletter( WP_REST_Request $request ) {
         }
     }
 
+    // One app send per (town, sport): a family subscribing to Innisfil tennis and then
+    // Innisfil volleyball must reach the app twice, or the second sport is never tagged.
+    $sync_key = ea_app_signup_key( $location, ea_app_signup_sport_code( $sport ) );
+    if ( $sync_key !== $location ) {
+        $keyed = get_post_meta( $entry_id, '_ea_location_sports', true );
+        $keyed = is_array( $keyed ) ? $keyed : array();
+        if ( ! in_array( $sync_key, $keyed, true ) ) {
+            $keyed[] = $sync_key;
+            update_post_meta( $entry_id, '_ea_location_sports', $keyed );
+        }
+    }
+
     // Send the signup to the EA Operations app (marketing contacts) after local
     // storage succeeds. Best-effort: failures are queued and retried hourly, and
     // never break the front-end form. See inc/ea-app-sync.php.
-    ea_app_signup_send( (int) $entry_id, $location, array(
+    ea_app_signup_send( (int) $entry_id, $sync_key, array(
         'province'        => $province,
         'session_start'   => $session_start,
         'program_summary' => $program_summary,
