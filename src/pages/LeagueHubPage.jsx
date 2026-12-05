@@ -134,8 +134,16 @@ const SPORTS = {
   bad: { label: 'Badminton', aliases: ['bad', 'badm', 'badmin', 'badminton'] },
   bask: { label: 'Basketball', aliases: ['bask', 'basketball', 'bball'] },
   vball: { label: 'Volleyball', aliases: ['vball', 'volleyball', 'volley'] },
+  tennis: { label: 'Tennis', aliases: ['tennis'] },
+  soccer: { label: 'Soccer', aliases: ['soccer'] },
   s_camp: { label: 'Sports Camp', aliases: ['s_camp', 'camp', 'camps', 's_camps'] },
 };
+
+// Every sport code the feed can carry, and its display name ('' if unknown).
+export const ALL_SPORT_KEYS = Object.keys(SPORTS);
+export function sportLabelFor(key) {
+  return (SPORTS[key] && SPORTS[key].label) || '';
+}
 
 function parseLocalDate(dateStr) {
   if (!dateStr) return null;

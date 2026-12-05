@@ -70,6 +70,8 @@ function ea_app_signup_sport_code( $value ) {
         'bad'    => array( 'bad', 'badm', 'badmin', 'badminton' ),
         'bask'   => array( 'bask', 'basketball', 'bball' ),
         'vball'  => array( 'vball', 'volleyball', 'volley' ),
+        'tennis' => array( 'tennis' ),
+        'soccer' => array( 'soccer' ),
         's_camp' => array( 's_camp', 'camp', 'camps', 'scamp', 'scamps', 'sportscamp', 'sportscamps' ),
     );
     foreach ( $aliases as $code => $names ) {
@@ -82,7 +84,7 @@ function ea_app_signup_sport_code( $value ) {
 
 // Display name for a sport code or name ('' if unknown).
 function ea_app_sport_label( $value ) {
-    $labels = array( 'pb' => 'Pickleball', 'bad' => 'Badminton', 'bask' => 'Basketball', 'vball' => 'Volleyball', 's_camp' => 'Sports Camp' );
+    $labels = array( 'pb' => 'Pickleball', 'bad' => 'Badminton', 'bask' => 'Basketball', 'vball' => 'Volleyball', 'tennis' => 'Tennis', 'soccer' => 'Soccer', 's_camp' => 'Sports Camp' );
     return $labels[ ea_app_signup_sport_code( $value ) ] ?? '';
 }
 
@@ -101,7 +103,7 @@ function ea_app_signup_sport( $override = '', $location = '', $page_url = '' ) {
         }
     }
     $path = strtolower( (string) wp_parse_url( (string) $page_url, PHP_URL_PATH ) );
-    foreach ( array( 'volleyball' => 'vball', 'pickleball' => 'pb', 'badminton' => 'bad', 'basketball' => 'bask' ) as $word => $c ) {
+    foreach ( array( 'volleyball' => 'vball', 'tennis' => 'tennis', 'soccer' => 'soccer', 'pickleball' => 'pb', 'badminton' => 'bad', 'basketball' => 'bask' ) as $word => $c ) {
         if ( '' !== $path && false !== strpos( $path, $word ) ) {
             return $c;
         }

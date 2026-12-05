@@ -23,6 +23,7 @@ import DirectoryHomePage from './pages/DirectoryHomePage.jsx';
 import CommunityPartnershipsPage from './pages/CommunityPartnershipsPage.jsx';
 import CampsPage from './pages/CampsPage.jsx';
 import VolleyballPage from './pages/VolleyballPage.jsx';
+import SportProgramsPage from './pages/SportProgramsPage.jsx';
 import RepDevelopmentTeamsPage from './pages/RepDevelopmentTeamsPage.jsx';
 import TestPage from './pages/TestPage.jsx';
 
@@ -43,6 +44,7 @@ const PAGES = {
   'community-partnerships': CommunityPartnershipsPage,
   camps: CampsPage,
   volleyball: VolleyballPage,
+  sportPrograms: SportProgramsPage,
   repDevelopmentTeams: RepDevelopmentTeamsPage,
   'rep-development-teams': RepDevelopmentTeamsPage,
   'rep-development': RepDevelopmentTeamsPage,

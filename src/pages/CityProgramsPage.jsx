@@ -30,6 +30,7 @@ import {
   useProgramsFeed,
   seasonSections,
 } from './LeagueHubPage.jsx';
+import MoreInTown from './MoreInTown.jsx';
 
 const norm = (value) => String(value || '').trim().toLowerCase();
 const NEARBY_CITY_LIMIT = 4;
@@ -528,6 +529,8 @@ export default function CityProgramsPage({ showFreeTrial = false }) {
               </div>
             )}
           </div>
+
+          <MoreInTown rows={rows} townSlug={slug} townName={displayCityName} excludeSport="bask" isMobile={isMobile} />
 
           {nearbySummaries.length > 0 && (
             <section style={{ marginTop: isMobile ? 52 : 72 }}>

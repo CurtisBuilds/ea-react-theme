@@ -7,6 +7,7 @@ import {
   useProgramsFeed,
 } from './LeagueHubPage.jsx';
 import { slugify } from '../data/cities.js';
+import MoreInTown from './MoreInTown.jsx';
 
 const DEFAULT_NAV_ROWS = [
   'Programs|#volleyball-programs',
@@ -212,6 +213,7 @@ export default function VolleyballPage() {
               </div>
             )}
           </div>
+          {route.town && <MoreInTown rows={rows} townSlug={route.town} townName={townName} excludeSport="vball" isMobile={isMobile} />}
         </section>
       </main>
     </Layout>
