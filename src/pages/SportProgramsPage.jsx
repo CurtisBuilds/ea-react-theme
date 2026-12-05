@@ -3,9 +3,9 @@
 //   /tennis/innisfil/  town — that sport's programs in the town, then "More in Innisfil"
 // Programs are picked by sport + town from the feed, so a new page shows its cards
 // the moment it is published, whatever URL the listing carries.
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { ActionButton, FB, Layout, getThemeData, useDSComponents, useViewport } from '../lib/shared.jsx';
-import { ProgramCard, cityDisplayName, normalizePrograms, sportLabelFor, useProgramsFeed } from './LeagueHubPage.jsx';
+import { NewsletterModal, ProgramCard, cityDisplayName, normalizePrograms, sportLabelFor, useProgramsFeed } from './LeagueHubPage.jsx';
 import MoreInTown, { programTownSlugs } from './MoreInTown.jsx';
 import { slugify } from '../data/cities.js';
 
@@ -33,6 +33,8 @@ export default function SportProgramsPage() {
   const t = getThemeData();
   const { rows, status } = useProgramsFeed();
   const r = useMemo(route, []);
+  // Subscribe on a card → newsletter signup tagged with this page's sport (Kurt, Dec 5).
+  const [subscribeLoc, setSubscribeLoc] = useState(null);
   const label = sportLabelFor(r.sport) || (r.sport ? r.sport.charAt(0).toUpperCase() + r.sport.slice(1) : 'Sports');
   const lower = label.toLowerCase();
 
@@ -106,7 +108,7 @@ export default function SportProgramsPage() {
               )}
               <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 10 }}>
                 {g.programs.map((p) => (
-                  <ProgramCard key={p._key} program={p} isMobile={isMobile} stacked={isMobile} t={t} sportOverride={label} />
+                  <ProgramCard key={p._key} program={p} isMobile={isMobile} stacked={isMobile} t={t} sportOverride={label} onSubscribe={setSubscribeLoc} />
                 ))}
               </div>
             </section>
@@ -121,6 +123,7 @@ export default function SportProgramsPage() {
 
           {r.town && <MoreInTown rows={rows} townSlug={r.town} townName={townName} excludeSport={r.sport} isMobile={isMobile} />}
         </section>
+        {subscribeLoc && <NewsletterModal DS={DS} t={t} location={{ ...subscribeLoc, sport: r.sport }} onClose={() => setSubscribeLoc(null)} />}
       </main>
     </Layout>
   );

@@ -3177,7 +3177,8 @@ function ea_handle_newsletter( WP_REST_Request $request ) {
     $to      = ea_newsletter_notification_emails();
     $subject = 'New newsletter signup';
     $body    = "A newsletter signup was submitted:\n\nEmail: {$email}\n"
-             . 'Location: ' . ( '' !== $location ? $location : '(general)' ) . "\n";
+             . 'Location: ' . ( '' !== $location ? $location : '(general)' ) . "\n"
+             . ( '' !== ea_app_sport_label( $sport ) ? 'Sport: ' . ea_app_sport_label( $sport ) . "\n" : '' );
     $headers = array(
         'Content-Type: text/plain; charset=UTF-8',
         'Reply-To: ' . $email,

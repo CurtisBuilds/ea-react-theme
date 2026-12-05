@@ -940,7 +940,8 @@ export function NewsletterModal({ DS, t, location, onClose }) {
   const programSummary = location && typeof location === 'object' ? location.programSummary : '';
   // Which sport this signup is for (elevationathletics.ca lists several sports).
   const sport = location && typeof location === 'object' ? (location.sport || '') : '';
-  const brand = sportBrand(t);
+  // The card's sport names the list ("EA Tennis Innisfil"); else the site's sport.
+  const brand = sportLabelFor(rowSportKey({ sport })) ? `EA ${sportLabelFor(rowSportKey({ sport }))}` : sportBrand(t);
   const subscriptionLabel = city ? `${brand} ${city}` : `the ${brand} Newsletter`;
 
   const handleSubmit = async (e) => {
