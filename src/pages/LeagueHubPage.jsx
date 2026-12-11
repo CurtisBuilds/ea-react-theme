@@ -289,6 +289,33 @@ export function seasonSections(programs) {
   return out;
 }
 
+// Girls-only / boys-only programs, read from the title ("GIRLS", "Girl's", "Boys").
+// TODO: switch to a listing field once ops adds one; titles are typed by hand.
+export function isGirlsProgram(p) {
+  return /\bgirl(s|'s|s')?\b/i.test(String((p && p.Title) || ''));
+}
+export function isBoysProgram(p) {
+  return /\bboy(s|'s|s')?\b/i.test(String((p && p.Title) || ''));
+}
+
+/**
+ * Split one season's programs into "Girls programs" then the rest, but only when the
+ * season has both (Kurt, Dec 11 2026: Newmarket/TUC girls classes). The rest is named
+ * by what it holds: all boys → "Boys programs", none → "Co-ed programs", a mix →
+ * "Boys & co-ed programs". Returns null when no split is needed (order unchanged).
+ */
+export function audienceGroups(programs) {
+  const girls = programs.filter(isGirlsProgram);
+  const rest = programs.filter((p) => !isGirlsProgram(p));
+  if (!girls.length || !rest.length) return null;
+  const boys = rest.filter(isBoysProgram).length;
+  const restLabel = boys === rest.length ? 'Boys programs' : boys ? 'Boys & co-ed programs' : 'Co-ed programs';
+  return [
+    { key: 'girls', label: 'Girls programs', programs: girls },
+    { key: 'rest', label: restLabel, programs: rest },
+  ];
+}
+
 function decorateProgram(p, todayMs) {
   const startMs = getStartDate(p)?.getTime() ?? null;
   const endMs = getEndDate(p)?.getTime() ?? null;

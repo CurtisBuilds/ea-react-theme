@@ -29,6 +29,7 @@ import {
   siteSport,
   useProgramsFeed,
   seasonSections,
+  audienceGroups,
 } from './LeagueHubPage.jsx';
 import MoreInTown from './MoreInTown.jsx';
 
@@ -506,14 +507,26 @@ export default function CityProgramsPage({ showFreeTrial = false }) {
                 {all.length > 1 && (
                   <h2 style={{ ...FB.h(isMobile ? 24 : 28), margin: i ? (isMobile ? '16px 0 0' : '24px 0 0') : 0 }}>{section.label}</h2>
                 )}
-                {section.programs.map((program) => (
-                  <ProgramCard
-                    key={program._key}
-                    program={program}
-                    isMobile={isMobile}
-                    onSubscribe={setSubscribeLoc}
-                    t={t}
-                  />
+                {(audienceGroups(section.programs) || [{ key: 'all', label: '', programs: section.programs }]).map((group) => (
+                  <Fragment key={`${section.key}-${group.key}`}>
+                    {group.label && (
+                      <h3 className="ea-audience-heading" style={{
+                        fontFamily: 'var(--font-display, "BBH Bogle", "Arial Narrow", sans-serif)',
+                        textTransform: 'uppercase', fontWeight: 'var(--fw-regular, 400)',
+                        fontSize: isMobile ? 17 : 19, lineHeight: 1, letterSpacing: '0.03em',
+                        color: 'var(--ea-slate, #47636B)', margin: isMobile ? '6px 0 -4px' : '10px 0 -6px',
+                      }}>{group.label}</h3>
+                    )}
+                    {group.programs.map((program) => (
+                      <ProgramCard
+                        key={program._key}
+                        program={program}
+                        isMobile={isMobile}
+                        onSubscribe={setSubscribeLoc}
+                        t={t}
+                      />
+                    ))}
+                  </Fragment>
                 ))}
               </Fragment>
             )) : status === 'loading' ? (
