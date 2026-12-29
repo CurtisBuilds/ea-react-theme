@@ -2916,6 +2916,9 @@ function ea_register_newsletter_route() {
             'province'       => array( 'required' => false, 'type' => 'string' ),
             // Honeypot: real users leave this empty; bots tend to fill every field.
             'website'        => array( 'required' => false, 'type' => 'string' ),
+            // The exact words beside the form's button (e.g. the camps hub's Notify me box). Sent to the
+            // EA app as consent evidence instead of the default newsletter wording. Optional.
+            'consent_text'   => array( 'required' => false, 'type' => 'string' ),
         ),
     ) );
 }
@@ -2944,6 +2947,7 @@ function ea_handle_newsletter( WP_REST_Request $request ) {
     $session_start   = isset( $request['sessionStart'] ) ? sanitize_text_field( wp_unslash( $request['sessionStart'] ) ) : '';
     $program_summary = isset( $request['programSummary'] ) ? sanitize_text_field( wp_unslash( $request['programSummary'] ) ) : '';
     $sport           = isset( $request['sport'] ) ? sanitize_text_field( wp_unslash( $request['sport'] ) ) : '';
+    $consent_text    = isset( $request['consent_text'] ) ? mb_substr( sanitize_text_field( wp_unslash( $request['consent_text'] ) ), 0, 500 ) : '';
 
     if ( '' === $email || ! is_email( $email ) ) {
         return new WP_Error(
@@ -3016,6 +3020,7 @@ function ea_handle_newsletter( WP_REST_Request $request ) {
         'program_summary' => $program_summary,
         'sport'           => $sport,
         'page_url'        => (string) wp_get_referer(),
+        'consent_text'    => $consent_text,
     ) );
 
     // Notify the admin (best-effort — the entry is already saved). Locally this is

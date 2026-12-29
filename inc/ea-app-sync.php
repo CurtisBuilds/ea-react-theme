@@ -271,7 +271,8 @@ function ea_app_send_row( $entry_id, $key, $previous, $row, $build ) {
  *
  * @param int    $entry_id ea_newsletter post id.
  * @param string $location City the visitor subscribed to ('' = general signup).
- * @param array  $extra    province, session_start, program_summary, sport, page_url, submitted_at (ISO).
+ * @param array  $extra    province, session_start, program_summary, sport, page_url, submitted_at (ISO),
+ *                         consent_text (the form's own wording; kept with the row so retries send it too).
  */
 function ea_app_signup_send( $entry_id, $location, $extra = array() ) {
     $entry_id = (int) $entry_id;
@@ -297,6 +298,7 @@ function ea_app_signup_send( $entry_id, $location, $extra = array() ) {
     $row      = array(
         'sport'        => ea_app_signup_sport( $extra['sport'] ?? ( $previous['sport'] ?? '' ), $location, $page_url ),
         'page_url'     => $page_url,
+        'consent_text' => (string) ( $extra['consent_text'] ?? ( $previous['consent_text'] ?? '' ) ),
         'submitted_at' => ! empty( $extra['submitted_at'] ) ? (string) $extra['submitted_at']
                         : ( ! empty( $previous['submitted_at'] ) ? (string) $previous['submitted_at'] : ea_app_signup_iso( time() ) ),
     );
@@ -315,7 +317,7 @@ function ea_app_signup_send( $entry_id, $location, $extra = array() ) {
             'session_start'   => (string) ( $extra['session_start'] ?? '' ),
             'program_summary' => (string) ( $extra['program_summary'] ?? '' ),
             'page_url'        => $row['page_url'],
-            'consent_text'    => ea_app_signup_consent_text( $location ),
+            'consent_text'    => '' !== (string) ( $row['consent_text'] ?? '' ) ? (string) $row['consent_text'] : ea_app_signup_consent_text( $location ),
             'attribution'     => function_exists( 'ea_attr_for_post' ) ? ea_attr_for_post( $entry_id ) : null,
         );
     } );
