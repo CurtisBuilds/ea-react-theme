@@ -13,6 +13,7 @@ const PROGRAM_CARDS = [
   { index: 3, label: 'Badminton', fallbackUrl: 'https://eabadminton.com/' },
   { index: 4, label: 'Annual Membership', fallbackUrl: 'https://elevationathletics.ca/annual-membership/' },
   { index: 9, label: 'Volleyball', fallbackUrl: 'https://elevationathletics.ca/volleyball/' },
+  { index: 10, label: 'Camps', fallbackUrl: 'https://elevationathletics.ca/camps/' },
 ];
 
 const TEAM_CARDS = [
